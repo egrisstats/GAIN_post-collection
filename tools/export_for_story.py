@@ -1,6 +1,6 @@
 """Export checked covers and source links for the GAIN scrollytelling page.
 
-Writes data/story_covers.json, keyed by 0-based roster row (the id the story uses):
+Writes data/story_covers.json (cover, own-document link and exact dataset link), keyed by 0-based roster row (the id the story uses):
   {"112": {"ex": "ex113", "link": "https://...", "cover": "covers/ex113.png", "title": "..."}}
 Only covers with cover_status starting "ok" are included, and only links that open the example's own
 document (original, exact replacement or exact pipeline link); related and section pages are left out.
@@ -25,7 +25,8 @@ for r in rows:
     pipe = r.get("pipeline_url", "").strip() if r.get("pipeline_match") == "exact" else ""
     if pipe and ("pipeline link" in r["cover_status"] or not link):
         link = pipe  # found by gain-evidence-pipeline
-    if not (has_cover or link):
+    data = r.get("dataset_url", "").strip() if r.get("dataset_match") == "exact" else ""
+    if not (has_cover or link or data):
         continue
     out[str(int(r["roster_row"]) - 1)] = {
         "ex": r["ex_id"],
@@ -36,6 +37,8 @@ for r in rows:
         "link_source": r.get("replacement_source", "") if link == rep else (r.get("pipeline_source", "") if link == pipe else ""),
         "cover": r["cover_file"] if has_cover else "",
         "cover_note": r["cover_status"] if has_cover else "",
+        "dataset": data,
+        "dataset_access": r.get("dataset_access", "") if data else "",
         "kind": ("screenshot" if "screenshot" in r["cover_status"] else "cover") if has_cover else "",
     }
 path = os.path.join(ROOT, "data", "story_covers.json")
